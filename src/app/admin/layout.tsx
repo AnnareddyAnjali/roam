@@ -33,6 +33,7 @@ const ADMIN_GROUPS = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/vendors", label: "Vendors & Partners", icon: Handshake },
+      { href: "/admin/vendor-requests", label: "Vendor Requests Inbox", icon: Mail },
       { href: "/admin/properties", label: "Manage Hotels", icon: Building2 },
       { href: "/admin/room-types", label: "Room Types", icon: BedDouble },
       { href: "/admin/inventory", label: "Inventory Calendar", icon: CalendarDays },

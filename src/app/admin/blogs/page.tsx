@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RichHtmlEditor } from "@/components/editor/RichHtmlEditor";
 
 interface BlogPost {
   id?: number;
@@ -138,7 +139,10 @@ export default function AdminBlogsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-primary-600">Blog CMS &amp; Scheduler</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-primary-600">Write &amp; Manage Articles</h1>
+          <p className="text-sm text-slate-500">Visual &amp; HTML editor with drafting, future scheduling, and SEO metadata.</p>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -146,9 +150,9 @@ export default function AdminBlogsPage() {
             setTagsText("");
             setLinksText("");
           }}
-          className="text-sm font-semibold bg-primary-600 text-white px-4 py-2 rounded-lg"
+          className="text-sm font-semibold bg-rose-600 text-white px-4 py-2 rounded-xl"
         >
-          + New Blog Post
+          + New Article
         </button>
       </div>
 
@@ -159,7 +163,7 @@ export default function AdminBlogsPage() {
             <div>
               <p className="font-semibold text-primary-600">{b.title}</p>
               <p className="text-xs text-slate-500">
-                /{b.slug} · <span className="uppercase font-semibold">{b.status}</span> ·{" "}
+                /blog/{b.slug} · <span className="uppercase font-semibold">{b.status}</span> ·{" "}
                 {b.publish_frequency}
               </p>
             </div>
@@ -167,14 +171,14 @@ export default function AdminBlogsPage() {
               <button
                 type="button"
                 onClick={() => selectBlog(b)}
-                className="text-xs font-semibold px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200"
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200"
               >
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(b.id)}
-                className="text-xs font-semibold px-3 py-1.5 rounded bg-red-50 text-red-600 hover:bg-red-100"
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
               >
                 Delete
               </button>
@@ -186,27 +190,27 @@ export default function AdminBlogsPage() {
       {/* Blog Editor */}
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl p-6 border border-slate-200 space-y-4"
+        className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5 shadow-sm"
       >
         <h2 className="text-lg font-bold text-primary-600">
-          {form.id ? "Edit Blog Post" : "Create Blog Post"}
+          {form.id ? "Edit Article" : "Write New Article"}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input
             type="text"
-            placeholder="Blog Title"
+            placeholder="Article Title *"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             required
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
           />
           <input
             type="text"
             placeholder="URL Slug (auto-generated if empty)"
             value={form.slug}
             onChange={(e) => setForm({ ...form, slug: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
           />
         </div>
 
@@ -216,11 +220,11 @@ export default function AdminBlogsPage() {
             onChange={(e) =>
               setForm({ ...form, status: e.target.value as BlogPost["status"] })
             }
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           >
-            <option value="draft">Draft</option>
+            <option value="draft">Draft (Hidden)</option>
             <option value="scheduled">Scheduled (Future Date)</option>
-            <option value="published">Published Now</option>
+            <option value="published">Published (Live)</option>
           </select>
 
           <select
@@ -231,7 +235,7 @@ export default function AdminBlogsPage() {
                 publish_frequency: e.target.value as BlogPost["publish_frequency"],
               })
             }
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           >
             <option value="once">One-time</option>
             <option value="daily">Daily Cadence</option>
@@ -242,7 +246,7 @@ export default function AdminBlogsPage() {
             type="datetime-local"
             value={form.scheduled_at}
             onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           />
         </div>
 
@@ -252,14 +256,14 @@ export default function AdminBlogsPage() {
             placeholder="Category (e.g. City Guides)"
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           />
           <input
             type="text"
             placeholder="Tags (comma-separated: Chennai, Hourly Hotels)"
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           />
         </div>
 
@@ -269,20 +273,20 @@ export default function AdminBlogsPage() {
             placeholder="Cover Image URL (or upload below)"
             value={form.cover_image}
             onChange={(e) => setForm({ ...form, cover_image: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           />
           <input
             type="text"
             placeholder="Cover Image Alt Text (SEO)"
             value={form.cover_alt}
             onChange={(e) => setForm({ ...form, cover_alt: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"
           />
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">
-            Upload Cover Image to Cloudinary (WebP auto-optimized)
+            Upload Cover Image to Cloudinary (PNG, JPG, WEBP)
           </label>
           <input type="file" accept="image/*" onChange={handleImageUpload} className="text-sm" />
         </div>
@@ -292,24 +296,27 @@ export default function AdminBlogsPage() {
           placeholder="Short Excerpt"
           value={form.excerpt}
           onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+          className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
         />
 
-        <textarea
-          rows={6}
-          placeholder="Full Blog Content (supports headings & paragraphs)"
-          value={form.content}
-          onChange={(e) => setForm({ ...form, content: e.target.value })}
-          required
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
-        />
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-2">
+            Article Body (Visual Editor / HTML Source / Live Preview)
+          </label>
+          <RichHtmlEditor
+            key={form.id || "new-blog"}
+            value={form.content}
+            onChange={(html) => setForm({ ...form, content: html })}
+            minHeight="280px"
+          />
+        </div>
 
         <textarea
           rows={2}
           placeholder="Internal Links (one per line: Label | /hotels/chennai)"
           value={linksText}
           onChange={(e) => setLinksText(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+          className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -318,14 +325,14 @@ export default function AdminBlogsPage() {
             placeholder="Meta Title"
             value={form.meta_title}
             onChange={(e) => setForm({ ...form, meta_title: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2 text-sm"
           />
           <input
             type="text"
             placeholder="Canonical URL (optional)"
             value={form.canonical_url}
             onChange={(e) => setForm({ ...form, canonical_url: e.target.value })}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            className="border border-slate-300 rounded-xl px-3 py-2 text-sm"
           />
         </div>
 
@@ -334,7 +341,7 @@ export default function AdminBlogsPage() {
           placeholder="Meta Description"
           value={form.meta_description}
           onChange={(e) => setForm({ ...form, meta_description: e.target.value })}
-          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+          className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"
         />
 
         <label className="flex items-center gap-2 text-sm font-medium">
@@ -349,9 +356,9 @@ export default function AdminBlogsPage() {
         <div className="flex items-center gap-4">
           <button
             type="submit"
-            className="bg-accent-500 hover:bg-accent-600 text-white font-semibold px-6 py-2.5 rounded-xl text-sm"
+            className="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm"
           >
-            {form.id ? "Update Blog" : "Save Blog"}
+            {form.id ? "Update Article" : "Publish / Save Article"}
           </button>
           {msg && <span className="text-sm font-medium text-emerald-700">{msg}</span>}
         </div>

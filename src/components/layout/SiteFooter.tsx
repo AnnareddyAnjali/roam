@@ -3,7 +3,7 @@ import Link from "next/link";
 export function SiteFooter() {
   return (
     <footer className="bg-dark text-slate-300 mt-16">
-      <div className="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-5 gap-8 text-sm">
+      <div className="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
         <div className="space-y-3">
           <h3 className="text-white font-bold text-lg">Roam &amp; Rest</h3>
           <p className="text-slate-400 leading-relaxed">
@@ -23,12 +23,13 @@ export function SiteFooter() {
         </div>
 
         <div className="space-y-2">
-          <h4 className="text-white font-semibold">For Partners</h4>
+          <h4 className="text-white font-semibold">For Partners &amp; Guests</h4>
           <ul className="space-y-1.5">
             <li><Link href="/list-your-property" className="hover:text-accent-500 transition-colors">List Your Property</Link></li>
-            <li><Link href="/vendor/login" className="hover:text-accent-500 transition-colors">Vendor / Desk Login</Link></li>
+            <li><Link href="/vendor/login" className="hover:text-accent-500 transition-colors">Partner / Vendor Login</Link></li>
             <li><Link href="/experiences" className="hover:text-accent-500 transition-colors">Curated Experiences</Link></li>
             <li><Link href="/blog" className="hover:text-accent-500 transition-colors">Travel Blog</Link></li>
+            <li><Link href="/dashboard" className="hover:text-accent-500 transition-colors">My Bookings</Link></li>
           </ul>
         </div>
 
@@ -41,16 +42,6 @@ export function SiteFooter() {
             <li><Link href="/privacy-policy" className="hover:text-accent-500 transition-colors">Privacy Policy</Link></li>
             <li><Link href="/cancellation-policy" className="hover:text-accent-500 transition-colors">Cancellation Policy</Link></li>
             <li><Link href="/refund-policy" className="hover:text-accent-500 transition-colors">Refund Policy</Link></li>
-          </ul>
-        </div>
-
-        <div className="space-y-2">
-          <h4 className="text-white font-semibold">Portals &amp; SEO</h4>
-          <ul className="space-y-1.5">
-            <li><Link href="/login" className="hover:text-accent-500 transition-colors">Customer Sign In</Link></li>
-            <li><Link href="/dashboard" className="hover:text-accent-500 transition-colors">My Bookings</Link></li>
-            <li><Link href="/admin" className="hover:text-accent-500 transition-colors">Admin &amp; SEO Portal</Link></li>
-            <li><Link href="/sitemap.xml" className="hover:text-accent-500 transition-colors">XML Sitemap</Link></li>
           </ul>
         </div>
       </div>

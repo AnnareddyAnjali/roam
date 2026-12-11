@@ -25,6 +25,7 @@ const VENDOR_NAV = [
   { href: "/vendor/reviews", label: "Guest Reviews", icon: Star },
   { href: "/vendor/refunds", label: "Refunds", icon: RotateCcw },
   { href: "/vendor/tickets", label: "Support Tickets", icon: MessageSquare },
+  { href: "/vendor/messages", label: "Admin Messages", icon: MessageSquare },
 ];
 
 export default function VendorLayout({ children }: { children: React.ReactNode }) {

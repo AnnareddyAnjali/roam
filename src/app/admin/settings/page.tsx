@@ -8,10 +8,14 @@ export default function AdminSettingsPage() {
     ga4_id: "",
     gtm_id: "",
     sitemap_enabled: "true",
-    robots_txt_extra: "Disallow: /admin\nDisallow: /api/",
+    robots_txt_extra: "Disallow: /admin\nDisallow: /vendor\nDisallow: /seo\nDisallow: /api/",
     organization_name: "Roam & Rest",
     organization_phone: "+91 98765 43210",
     organization_email: "hello@roamandrest.in",
+    smtp_host: "",
+    smtp_port: "587",
+    smtp_user: "",
+    smtp_pass: "",
   });
   const [msg, setMsg] = useState("");
 
@@ -30,19 +34,19 @@ export default function AdminSettingsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
     });
-    if (res.ok) setMsg("Google & Technical SEO settings saved!");
+    if (res.ok) setMsg("Settings saved!");
     else setMsg("Failed to save settings");
   }
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-primary-600">
-        Google Integrations, Sitemap &amp; robots.txt
+        System, SMTP Mail, Google Integrations &amp; robots.txt
       </h1>
 
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl p-6 border border-slate-200 space-y-4"
+        className="bg-white rounded-2xl p-6 border border-slate-200 space-y-5"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -123,6 +127,43 @@ export default function AdminSettingsPage() {
                 setSettings({ ...settings, organization_email: e.target.value })
               }
               className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        {/* SMTP Auto-Mail Configuration */}
+        <div className="pt-3 border-t border-slate-100 space-y-3">
+          <h2 className="text-sm font-bold text-primary-600">
+            SMTP Auto-Email Configuration (Bookings, Enquiries &amp; Replies)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <input
+              type="text"
+              placeholder="SMTP Host (e.g. smtp.gmail.com)"
+              value={settings.smtp_host || ""}
+              onChange={(e) => setSettings({ ...settings, smtp_host: e.target.value })}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Port (587 or 465)"
+              value={settings.smtp_port || ""}
+              onChange={(e) => setSettings({ ...settings, smtp_port: e.target.value })}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+            <input
+              type="email"
+              placeholder="SMTP Username"
+              value={settings.smtp_user || ""}
+              onChange={(e) => setSettings({ ...settings, smtp_user: e.target.value })}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+            <input
+              type="password"
+              placeholder="SMTP Password / App Key"
+              value={settings.smtp_pass || ""}
+              onChange={(e) => setSettings({ ...settings, smtp_pass: e.target.value })}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
             />
           </div>
         </div>

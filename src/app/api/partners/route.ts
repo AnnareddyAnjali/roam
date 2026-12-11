@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { queryDb } from "@/lib/db";
 import { requireSeoOrAdmin } from "@/lib/auth";
+import { sendEmail } from "@/lib/mailer";
 
 const partnerSchema = z.object({
   property_name: z.string().min(2),
@@ -46,6 +47,12 @@ export async function POST(request: Request) {
       parsed.data.notes || "",
     ]
   );
+
+  await sendEmail({
+    to: parsed.data.email,
+    subject: `Property Registration Received: ${parsed.data.property_name}`,
+    html: `<p>Dear ${parsed.data.owner_name},</p><p>Thank you for registering <strong>${parsed.data.property_name}</strong> (${parsed.data.city}) with Roam &amp; Rest. Our onboarding specialist will review your details and reach out within 24 hours.</p>`,
+  });
 
   return NextResponse.json({ registration: rows[0] }, { status: 201 });
 }

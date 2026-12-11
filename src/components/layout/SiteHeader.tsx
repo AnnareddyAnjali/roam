@@ -69,7 +69,7 @@ export function SiteHeader() {
                       href="/seo"
                       className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
                     >
-                      SEO
+                      SEO Portal
                     </Link>
                     <Link
                       href="/blogs-studio"
@@ -113,33 +113,15 @@ export function SiteHeader() {
               <>
                 <Link
                   href="/register"
-                  className="bg-white text-primary-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-100 transition-colors"
+                  className="bg-white text-primary-600 px-4 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-100 transition-colors"
                 >
                   Register
                 </Link>
                 <Link
                   href="/login"
-                  className="bg-white text-primary-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-100 transition-colors"
+                  className="bg-accent-500 hover:bg-accent-600 text-white px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors"
                 >
                   Sign in
-                </Link>
-                <Link
-                  href="/vendor/login"
-                  className="border border-emerald-400/50 text-emerald-200 hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  Vendor
-                </Link>
-                <Link
-                  href="/seo/login"
-                  className="border border-indigo-400/50 text-indigo-200 hover:bg-indigo-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  SEO
-                </Link>
-                <Link
-                  href="/admin/login"
-                  className="bg-accent-500 hover:bg-accent-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-                >
-                  Admin
                 </Link>
               </>
             )}
@@ -173,20 +155,32 @@ export function SiteHeader() {
           <Link href="/contact-us" onClick={() => setOpen(false)} className="block py-2 border-b border-white/10">
             Contact Us
           </Link>
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <Link href="/login" onClick={() => setOpen(false)} className="text-center bg-white text-primary-600 py-2 rounded-lg font-semibold">
-              User Sign in
-            </Link>
-            <Link href="/vendor/login" onClick={() => setOpen(false)} className="text-center bg-emerald-600 text-white py-2 rounded-lg font-semibold">
-              Vendor Portal
-            </Link>
-            <Link href="/seo/login" onClick={() => setOpen(false)} className="text-center bg-indigo-600 text-white py-2 rounded-lg font-semibold">
-              SEO Portal
-            </Link>
-            <Link href="/admin/login" onClick={() => setOpen(false)} className="text-center bg-accent-500 text-white py-2 rounded-lg font-semibold">
-              Admin Portal
-            </Link>
-          </div>
+          {!user ? (
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <Link href="/register" onClick={() => setOpen(false)} className="text-center bg-white text-primary-600 py-2 rounded-lg font-semibold">
+                Register
+              </Link>
+              <Link href="/login" onClick={() => setOpen(false)} className="text-center bg-accent-500 text-white py-2 rounded-lg font-semibold">
+                Sign in
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <Link href="/dashboard" onClick={() => setOpen(false)} className="text-center bg-white text-primary-600 py-2 rounded-lg font-semibold">
+                My Bookings
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  handleLogout();
+                }}
+                className="text-center bg-red-500 text-white py-2 rounded-lg font-semibold"
+              >
+                Logout
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

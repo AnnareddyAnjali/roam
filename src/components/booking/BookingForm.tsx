@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { trackEvent } from "@/components/analytics/GoogleAnalytics";
+import { FileText, Download, CheckCircle2, ArrowLeft } from "lucide-react";
 
 interface RoomOption {
   id: number;
@@ -22,9 +24,11 @@ export function BookingForm({
   hotelName: string;
   rooms: RoomOption[];
 }) {
+  const [step, setStep] = useState<"form" | "preview" | "confirmed">("form");
   const [selectedRoomId, setSelectedRoomId] = useState<number>(rooms[0]?.id || 0);
   const [bookingType, setBookingType] = useState<"hourly" | "daily">("hourly");
   const [hours, setHours] = useState<3 | 6 | 12>(6);
+  const [paymentMode, setPaymentMode] = useState<"full" | "partial" | "pay_at_hotel">("full");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
@@ -32,7 +36,12 @@ export function BookingForm({
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [checkIn, setCheckIn] = useState("");
-  const [status, setStatus] = useState<{ type: "ok" | "err"; text: string; code?: string } | null>(null);
+  const [gstRequired, setGstRequired] = useState(false);
+  const [companyName, setCompanyName] = useState("");
+  const [gstNumber, setGstNumber] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [confirmedCode, setConfirmedCode] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   const selectedRoom = rooms.find((r) => r.id === selectedRoomId) || rooms[0];
@@ -48,7 +57,15 @@ export function BookingForm({
       : Number(selectedRoom?.daily_rate || 3499);
 
   const discount = appliedCoupon ? appliedCoupon.discount : 0;
-  const finalPrice = Math.max(1, basePrice - discount);
+  const subtotal = Math.max(1, basePrice - discount);
+  const gstAmount = gstRequired ? Math.round(subtotal * 0.12) : 0;
+  const totalPayable = subtotal + gstAmount;
+  const payNow =
+    paymentMode === "partial"
+      ? Math.round(totalPayable * 0.25)
+      : paymentMode === "pay_at_hotel"
+      ? 0
+      : totalPayable;
 
   async function handleApplyCoupon() {
     if (!couponInput.trim()) return;
@@ -73,17 +90,25 @@ export function BookingForm({
     setCouponMsg(`Applied ${c.code}: -₹${disc}`);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handlePreview(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedRoom) return;
-    setLoading(true);
-    setStatus(null);
-
+    setErrorMsg("");
+    if (!termsAccepted) {
+      setErrorMsg("Please accept Terms & Conditions to continue.");
+      return;
+    }
     trackEvent("begin_checkout", {
       currency: "INR",
-      value: finalPrice,
-      items: [{ item_id: String(hotelId), item_name: hotelName, price: finalPrice }],
+      value: totalPayable,
+      items: [{ item_id: String(hotelId), item_name: hotelName, price: totalPayable }],
     });
+    setStep("preview");
+  }
+
+  async function handleConfirmBooking() {
+    if (!selectedRoom) return;
+    setLoading(true);
+    setErrorMsg("");
 
     const checkInDate = checkIn ? new Date(checkIn) : new Date();
     const checkOutDate = new Date(
@@ -105,38 +130,138 @@ export function BookingForm({
           booking_type: bookingType,
           coupon_code: appliedCoupon?.code || null,
           discount_amount: discount,
-          total_price: finalPrice,
+          total_price: totalPayable,
+          gst_required: gstRequired,
+          company_name: companyName || null,
+          gst_number: gstNumber || null,
+          payment_mode: paymentMode,
+          terms_accepted: termsAccepted,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setStatus({ type: "err", text: data.error || "Booking failed" });
+        setErrorMsg(data.error || "Booking failed");
       } else {
         trackEvent("purchase", {
           transaction_id: data.booking.booking_code,
           currency: "INR",
-          value: finalPrice,
-          items: [{ item_id: String(hotelId), item_name: hotelName, price: finalPrice }],
+          value: totalPayable,
+          items: [{ item_id: String(hotelId), item_name: hotelName, price: totalPayable }],
         });
-        setStatus({
-          type: "ok",
-          text: `Booking confirmed! Reference: ${data.booking.booking_code}`,
-          code: data.booking.booking_code,
-        });
-        setGuestName("");
-        setGuestEmail("");
-        setGuestPhone("");
+        setConfirmedCode(data.booking.booking_code);
+        setStep("confirmed");
       }
     } catch {
-      setStatus({ type: "err", text: "Network error. Please try again." });
+      setErrorMsg("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
+  if (step === "confirmed") {
+    return (
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-emerald-200 space-y-4">
+        <div className="flex items-center gap-2 text-emerald-700 font-bold text-lg">
+          <CheckCircle2 className="w-6 h-6" />
+          <span>Booking Confirmed!</span>
+        </div>
+        <p className="text-sm text-slate-600">
+          Reference: <span className="font-mono font-bold text-primary-600">{confirmedCode}</span>
+        </p>
+        <p className="text-xs text-slate-500">
+          A confirmation email with your voucher and GST invoice details has been sent to{" "}
+          <strong>{guestEmail}</strong>.
+        </p>
+
+        <div className="space-y-2 pt-2">
+          <Link
+            href={`/voucher/${confirmedCode}`}
+            target="_blank"
+            className="flex items-center justify-center gap-2 w-full bg-primary-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-primary-700"
+          >
+            <Download className="w-4 h-4" /> Download Booking Voucher
+          </Link>
+          <Link
+            href={`/invoice/${confirmedCode}`}
+            target="_blank"
+            className="flex items-center justify-center gap-2 w-full bg-slate-100 text-primary-600 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-200"
+          >
+            <FileText className="w-4 h-4" /> Download GST Invoice
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "preview") {
+    return (
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+        <button
+          type="button"
+          onClick={() => setStep("form")}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:underline"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Edit Details
+        </button>
+
+        <h3 className="text-lg font-bold text-primary-600">Booking Preview &amp; Summary</h3>
+
+        <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-xs text-slate-700 border border-slate-100">
+          <p className="font-bold text-sm text-primary-600">{hotelName}</p>
+          <p><strong>Room:</strong> {selectedRoom?.room_type}</p>
+          <p><strong>Stay:</strong> {bookingType === "hourly" ? `${hours} Hours` : "Overnight (24h)"}</p>
+          <p><strong>Check-in:</strong> {checkIn ? new Date(checkIn).toLocaleString("en-IN") : "Immediate"}</p>
+          <p><strong>Guest:</strong> {guestName} ({guestPhone})</p>
+          <p><strong>Payment Mode:</strong> {paymentMode.replaceAll("_", " ").toUpperCase()}</p>
+          {gstRequired && (
+            <p><strong>GST Details:</strong> {companyName || "Individual"} ({gstNumber || "N/A"})</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5 text-sm border-t border-slate-100 pt-3">
+          <div className="flex justify-between">
+            <span className="text-slate-600">Room Tariff</span>
+            <span>₹{basePrice.toLocaleString("en-IN")}</span>
+          </div>
+          {discount > 0 && (
+            <div className="flex justify-between text-emerald-700">
+              <span>Coupon ({appliedCoupon?.code})</span>
+              <span>-₹{discount.toLocaleString("en-IN")}</span>
+            </div>
+          )}
+          {gstRequired && (
+            <div className="flex justify-between text-slate-600">
+              <span>GST (12%)</span>
+              <span>₹{gstAmount.toLocaleString("en-IN")}</span>
+            </div>
+          )}
+          <div className="flex justify-between font-bold text-primary-600 pt-2 border-t border-slate-100">
+            <span>Total Booking Value</span>
+            <span>₹{totalPayable.toLocaleString("en-IN")}</span>
+          </div>
+          <div className="flex justify-between font-bold text-accent-600">
+            <span>Payable Now</span>
+            <span>₹{payNow.toLocaleString("en-IN")}</span>
+          </div>
+        </div>
+
+        {errorMsg && <p className="text-xs text-red-600 font-medium">{errorMsg}</p>}
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleConfirmBooking}
+          className="w-full bg-accent-500 hover:bg-accent-600 text-white font-bold py-3 rounded-xl transition-colors"
+        >
+          {loading ? "Processing..." : `Confirm & Pay ₹${payNow.toLocaleString("en-IN")}`}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={handlePreview}
       className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4"
     >
       <h3 className="text-lg font-bold text-primary-600">Reserve Your Stay</h3>
@@ -203,6 +328,19 @@ export function BookingForm({
       )}
 
       <div>
+        <label className="block text-xs font-semibold text-slate-600 mb-1">Payment Option</label>
+        <select
+          value={paymentMode}
+          onChange={(e) => setPaymentMode(e.target.value as "full" | "partial" | "pay_at_hotel")}
+          className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="full">Pay Full Online</option>
+          <option value="partial">Partial Payment (25% Now)</option>
+          <option value="pay_at_hotel">Pay at Hotel</option>
+        </select>
+      </div>
+
+      <div>
         <label className="block text-xs font-semibold text-slate-600 mb-1">
           Check-in Date &amp; Time
         </label>
@@ -240,6 +378,7 @@ export function BookingForm({
         className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
       />
 
+      {/* Coupon */}
       <div className="flex gap-2">
         <input
           type="text"
@@ -258,36 +397,73 @@ export function BookingForm({
       </div>
       {couponMsg && <p className="text-xs text-emerald-700 font-medium">{couponMsg}</p>}
 
+      {/* GST Toggle */}
+      <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+        <label className="flex items-center justify-between text-xs font-semibold text-slate-700 cursor-pointer">
+          <span>I need a GST Invoice (12% GST)</span>
+          <input
+            type="checkbox"
+            checked={gstRequired}
+            onChange={(e) => setGstRequired(e.target.checked)}
+            className="w-4 h-4 accent-accent-500"
+          />
+        </label>
+        {gstRequired && (
+          <div className="grid grid-cols-1 gap-2 pt-1">
+            <input
+              type="text"
+              placeholder="Company Name"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white"
+            />
+            <input
+              type="text"
+              placeholder="GSTIN Number"
+              value={gstNumber}
+              onChange={(e) => setGstNumber(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white uppercase"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Terms & Conditions */}
+      <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={termsAccepted}
+          onChange={(e) => setTermsAccepted(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          I accept the{" "}
+          <Link href="/terms-and-conditions" target="_blank" className="text-accent-600 underline">
+            Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href="/cancellation-policy" target="_blank" className="text-accent-600 underline">
+            Cancellation Policy
+          </Link>
+          .
+        </span>
+      </label>
+
       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
         <span className="text-sm text-slate-600">Total Payable</span>
         <span className="text-xl font-bold text-primary-600">
-          ₹{finalPrice.toLocaleString("en-IN")}
+          ₹{totalPayable.toLocaleString("en-IN")}
         </span>
       </div>
 
+      {errorMsg && <p className="text-xs text-red-600 font-medium">{errorMsg}</p>}
+
       <button
         type="submit"
-        disabled={loading}
-        className="w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-60"
+        className="w-full bg-accent-500 hover:bg-accent-600 text-white font-semibold py-3 rounded-xl transition-colors"
       >
-        {loading ? "Confirming..." : "Confirm Instant Booking"}
+        Preview Booking &amp; Price →
       </button>
-
-      {status && (
-        <div className="space-y-1">
-          <p className={`text-sm font-medium ${status.type === "ok" ? "text-emerald-700" : "text-red-600"}`}>
-            {status.text}
-          </p>
-          {status.code && (
-            <a
-              href={`/voucher/${status.code}`}
-              className="inline-block text-xs font-semibold text-accent-600 hover:underline"
-            >
-              View Booking Voucher →
-            </a>
-          )}
-        </div>
-      )}
     </form>
   );
 }

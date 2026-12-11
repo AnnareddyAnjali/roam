@@ -52,6 +52,23 @@ export default function AdminDestinationsPage() {
     load();
   }, []);
 
+  async function handleCityImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("folder", "roam-and-rest/cities");
+    setMsg("Uploading city image...");
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    if (res.ok && data.url) {
+      setForm((prev) => ({ ...prev, hero_image: data.url }));
+      setMsg("City image uploaded!");
+    } else {
+      setMsg(data.error || "Upload failed");
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const url = form.id ? `/api/destinations/${form.id}` : "/api/destinations";
@@ -165,7 +182,7 @@ export default function AdminDestinationsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input
             type="text"
-            placeholder="Hero Image URL"
+            placeholder="Hero Image URL (or upload below)"
             value={form.hero_image || ""}
             onChange={(e) => setForm({ ...form, hero_image: e.target.value })}
             className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
@@ -177,6 +194,12 @@ export default function AdminDestinationsPage() {
             onChange={(e) => setForm({ ...form, hero_image_alt: e.target.value })}
             className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
           />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 mb-1">
+            Upload New City Image (Homepage Trending Destinations)
+          </label>
+          <input type="file" accept="image/*" onChange={handleCityImageUpload} className="text-sm" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <input

@@ -3,8 +3,7 @@ import type { Metadata } from "next";
 import { queryDb } from "@/lib/db";
 import { getSeoPage, buildPageMetadata } from "@/lib/seo";
 import { BreadcrumbSchema } from "@/components/seo/JsonLd";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
-import { MapPin, Star } from "lucide-react";
+import { HotelsFilterView, type FilterableHotel } from "@/components/hotels/HotelsFilterView";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: seo?.meta_title || "All Hotels & Flexible Stays in India | Roam & Rest",
     description:
       seo?.meta_description ||
-      "Browse verified hourly and overnight hotels across India. Filter by city, amenities, and flexible check-in.",
+      "Browse verified hourly and overnight hotels across India. Filter by payment option, city, nearby area, AC/Non-AC, room type, and veg/non-veg.",
     path: "/hotels",
     canonicalUrl: seo?.canonical_url,
     isIndexed: seo?.is_indexed ?? true,
@@ -24,46 +23,31 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HotelsIndexPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; type?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, type } = await searchParams;
   const [seo, destinations, hotels] = await Promise.all([
     getSeoPage("hotels"),
     queryDb<{ id: number; name: string; slug: string }>(
       "SELECT id, name, slug FROM destinations WHERE is_active = TRUE ORDER BY display_order ASC"
     ),
-    q
-      ? queryDb<{
-          id: number;
-          name: string;
-          slug: string;
-          city: string;
-          city_slug: string;
-          rating: number;
-          price_range: string | null;
-          images: Array<{ url: string; alt?: string }>;
-        }>(
-          `SELECT id, name, slug, city, city_slug, rating, price_range, images
-           FROM hotels WHERE is_active = TRUE AND (name ILIKE $1 OR city ILIKE $1)
-           ORDER BY rating DESC`,
-          [`%${q}%`]
-        )
-      : queryDb<{
-          id: number;
-          name: string;
-          slug: string;
-          city: string;
-          city_slug: string;
-          rating: number;
-          price_range: string | null;
-          images: Array<{ url: string; alt?: string }>;
-        }>(
-          "SELECT id, name, slug, city, city_slug, rating, price_range, images FROM hotels WHERE is_active = TRUE ORDER BY rating DESC"
-        ),
+    queryDb<FilterableHotel>(`
+      SELECT
+        h.id, h.name, h.slug, h.city, h.city_slug, h.address, h.rating, h.price_range,
+        h.amenities, h.images, h.couple_friendly, h.local_id_accepted,
+        h.offers_hourly, h.offers_overnight, h.ac_type, h.food_type, h.payment_type, h.nearby_location,
+        COALESCE(MIN(LEAST(COALESCE(r.rate_3h, r.hourly_rate), r.daily_rate)), 1199) AS min_price,
+        COALESCE(ARRAY_AGG(DISTINCT r.room_type) FILTER (WHERE r.room_type IS NOT NULL), '{}') AS room_types
+      FROM hotels h
+      LEFT JOIN rooms r ON r.hotel_id = h.id
+      WHERE h.is_active = TRUE
+      GROUP BY h.id
+      ORDER BY h.rating DESC
+    `),
   ]);
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-10 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 py-10 space-y-8">
       <BreadcrumbSchema
         items={[
           { name: "Home", url: "/" },
@@ -76,11 +60,9 @@ export default async function HotelsIndexPage({
           {seo?.h1_title || "Verified Hourly & Overnight Hotels in India"}
         </h1>
         <p className="text-slate-600 max-w-3xl">
-          {seo?.body_content ||
-            "Compare hourly and daily hotel rooms across major Indian cities with instant booking."}
+          Filter by city, nearby area, payment option, AC/Non-AC, room type, and veg/non-veg dining.
         </p>
 
-        {/* Destination Pills */}
         <div className="flex flex-wrap gap-2 pt-2">
           <Link
             href="/hotels"
@@ -100,54 +82,11 @@ export default async function HotelsIndexPage({
         </div>
       </div>
 
-      {hotels.length === 0 ? (
-        <div className="bg-white rounded-2xl p-10 text-center border border-slate-200">
-          <p className="text-slate-600">No properties matched your search.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {hotels.map((h) => {
-            const firstImg = Array.isArray(h.images) ? h.images[0] : undefined;
-            return (
-              <Link
-                key={h.id}
-                href={`/hotel/${h.city_slug}/${h.slug}`}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-slate-100 flex flex-col"
-              >
-                <div className="relative h-48 w-full">
-                  <OptimizedImage
-                    src={
-                      firstImg?.url ||
-                      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80"
-                    }
-                    alt={firstImg?.alt || `${h.name} in ${h.city}`}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-accent-500" />
-                        {h.city}
-                      </span>
-                      <span className="flex items-center gap-1 font-semibold text-amber-600">
-                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                        {Number(h.rating).toFixed(1)}
-                      </span>
-                    </div>
-                    <h2 className="font-bold text-lg text-primary-600">{h.name}</h2>
-                  </div>
-                  <p className="text-sm font-semibold text-accent-600 mt-3">
-                    {h.price_range || "₹999 - ₹4,999"}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <HotelsFilterView
+        hotels={hotels}
+        initialQuery={q || ""}
+        initialType={type || "all"}
+      />
     </main>
   );
 }

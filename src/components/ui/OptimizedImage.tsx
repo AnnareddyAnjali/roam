@@ -1,5 +1,11 @@
 import Image from "next/image";
-import { optimizeCloudinaryUrl } from "@/lib/cloudinary";
+
+function optimizeCloudinaryUrl(url: string, width = 1200): string {
+  if (!url || !url.includes("res.cloudinary.com") || url.includes("/f_auto")) {
+    return url;
+  }
+  return url.replace("/upload/", `/upload/f_auto,q_auto,w_${width}/`);
+}
 
 interface OptimizedImageProps {
   src: string;

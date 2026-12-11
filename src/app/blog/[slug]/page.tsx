@@ -89,6 +89,7 @@ export default async function BlogDetailPage({
   const tags = Array.isArray(post.tags) ? post.tags : [];
   const internalLinks = Array.isArray(post.internal_links) ? post.internal_links : [];
   const publishedIso = new Date(post.published_at || post.created_at).toISOString();
+  const isHtml = /<[a-z][\s\S]*>/i.test(post.content);
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-10 space-y-8">
@@ -139,9 +140,16 @@ export default async function BlogDetailPage({
           </div>
         )}
 
-        <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 space-y-4 text-slate-700 leading-relaxed whitespace-pre-line">
-          {post.content}
-        </div>
+        {isHtml ? (
+          <div
+            className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 space-y-4 text-slate-700 leading-relaxed prose prose-slate max-w-none [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_a]:text-accent-600 [&_a]:underline"
+            dangerouslySetInnerHTML={{ __html: post.content }}
+          />
+        ) : (
+          <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 space-y-4 text-slate-700 leading-relaxed whitespace-pre-line">
+            {post.content}
+          </div>
+        )}
 
         {internalLinks.length > 0 && (
           <section className="bg-primary-50 rounded-2xl p-5 space-y-2 border border-primary-100">

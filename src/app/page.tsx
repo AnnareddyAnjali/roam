@@ -324,11 +324,16 @@ export default async function HomePage() {
 
       {/* 7. Curated Experiences */}
       {experiences.length > 0 && (
-        <section className="max-w-6xl mx-auto px-4 mb-14">
+        <section className="max-w-6xl mx-auto px-4 mb-14 bg-gradient-to-br from-amber-50/60 via-white to-rose-50/50 rounded-3xl p-6 sm:p-8 border border-amber-100/80">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-slate-800">
-              Curated Experiences &amp; Daycations
-            </h2>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-accent-600">
+                Handpicked Daycations &amp; Retreats
+              </span>
+              <h2 className="text-2xl font-bold text-slate-800 mt-0.5">
+                Curated Experiences &amp; Daycations
+              </h2>
+            </div>
             <Link
               href="/experiences"
               className="text-sm font-semibold text-accent-600 hover:underline flex items-center gap-1"
@@ -341,9 +346,9 @@ export default async function HomePage() {
               <Link
                 key={exp.id}
                 href={`/experience/${exp.slug}`}
-                className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+                className="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all flex flex-col"
               >
-                <div className="relative h-44 w-full">
+                <div className="relative h-48 w-full overflow-hidden">
                   <OptimizedImage
                     src={
                       exp.image_path ||
@@ -351,17 +356,24 @@ export default async function HomePage() {
                     }
                     alt={exp.image_alt || exp.title}
                     fill
-                    className="object-cover"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                </div>
-                <div className="p-4">
-                  <p className="text-xs font-semibold text-accent-600 uppercase">
+                  <span className="absolute top-3 left-3 bg-white/95 text-primary-600 text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
                     {exp.city} · {exp.duration}
-                  </p>
-                  <h3 className="font-bold text-primary-600 mt-1">{exp.title}</h3>
-                  <p className="text-sm font-bold text-slate-800 mt-2">
-                    ₹{Number(exp.price).toLocaleString("en-IN")}
-                  </p>
+                  </span>
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <h3 className="font-bold text-primary-600 group-hover:text-accent-600 transition-colors">
+                    {exp.title}
+                  </h3>
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
+                    <p className="text-base font-extrabold text-slate-900">
+                      ₹{Number(exp.price).toLocaleString("en-IN")}
+                    </p>
+                    <span className="text-xs font-semibold text-accent-600">
+                      Book Experience →
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}

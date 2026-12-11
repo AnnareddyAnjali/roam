@@ -3,6 +3,7 @@ import { z } from "zod";
 import { queryDb } from "@/lib/db";
 import { requireSeoOrAdmin } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { sendEmail } from "@/lib/mailer";
 
 const enquirySchema = z.object({
   name: z.string().min(2),
@@ -44,6 +45,12 @@ export async function POST(request: Request) {
       ]
     );
 
+    await sendEmail({
+      to: parsed.data.email,
+      subject: `We received your enquiry: ${parsed.data.subject || "Roam & Rest Support"}`,
+      html: `<p>Dear ${parsed.data.name},</p><p>Thank you for contacting Roam &amp; Rest. We received your message and our team will reply shortly.</p><blockquote>${parsed.data.message}</blockquote>`,
+    });
+
     return NextResponse.json({ enquiry: rows[0] }, { status: 201 });
   } catch (err) {
     console.error("Enquiry error:", err);
@@ -56,14 +63,23 @@ export async function PATCH(request: Request) {
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
-  const rows = await queryDb(
+  const rows = await queryDb<{ id: number; name: string; email: string; subject: string }>(
     `UPDATE enquiries SET
       admin_reply = COALESCE($1, admin_reply),
       status = COALESCE($2, status)
      WHERE id = $3 RETURNING *`,
     [body.admin_reply ?? null, body.status ?? null, Number(body.id)]
   );
-  await logAudit(admin, "contact_message_updated", { id: body.id, status: body.status });
+
+  if (rows[0]?.email && body.admin_reply) {
+    await sendEmail({
+      to: rows[0].email,
+      subject: `Reply to your enquiry: ${rows[0].subject || "Roam & Rest"}`,
+      html: `<p>Dear ${rows[0].name},</p><p>${body.admin_reply}</p><p>— Roam &amp; Rest Support Team</p>`,
+    });
+  }
+
+  await logAudit(admin, "contact_message_replied", { id: body.id, status: body.status });
   return NextResponse.json({ enquiry: rows[0] });
 }
 

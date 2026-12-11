@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RichHtmlEditor } from "@/components/editor/RichHtmlEditor";
 
 interface SeoPage {
   page_key: string;
@@ -45,7 +46,7 @@ export default function AdminSeoPages() {
       setPages((prev) =>
         prev.map((p) => (p.page_key === data.page.page_key ? data.page : p))
       );
-      setMsg("Saved SEO settings for " + selected.page_name);
+      setMsg("Saved SEO & HTML content for " + selected.page_name);
     } else {
       setMsg("Failed to save");
     }
@@ -54,7 +55,7 @@ export default function AdminSeoPages() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-primary-600">
-        Pages, Headings (H1/H2/H3) &amp; Metadata
+        Pages, Headings (H1/H2/H3), HTML Content &amp; Metadata
       </h1>
 
       <div className="flex flex-wrap gap-2">
@@ -66,9 +67,9 @@ export default function AdminSeoPages() {
               setSelected(p);
               setMsg("");
             }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+            className={`px-4 py-2 rounded-xl text-sm font-medium border ${
               selected?.page_key === p.page_key
-                ? "bg-primary-600 text-white border-primary-600"
+                ? "bg-indigo-600 text-white border-indigo-600"
                 : "bg-white text-slate-700 border-slate-200"
             }`}
           >
@@ -80,7 +81,7 @@ export default function AdminSeoPages() {
       {selected && (
         <form
           onSubmit={handleSave}
-          className="bg-white rounded-2xl p-6 border border-slate-200 space-y-4"
+          className="bg-white rounded-3xl p-6 border border-slate-200 space-y-5 shadow-sm"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -93,7 +94,7 @@ export default function AdminSeoPages() {
                 onChange={(e) =>
                   setSelected({ ...selected, meta_title: e.target.value })
                 }
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -107,7 +108,7 @@ export default function AdminSeoPages() {
                   setSelected({ ...selected, canonical_url: e.target.value })
                 }
                 placeholder="https://roamandrest.in/..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -122,13 +123,13 @@ export default function AdminSeoPages() {
               onChange={(e) =>
                 setSelected({ ...selected, meta_description: e.target.value })
               }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
-              H1 Heading
+              Primary H1 Heading
             </label>
             <input
               type="text"
@@ -136,7 +137,7 @@ export default function AdminSeoPages() {
               onChange={(e) =>
                 setSelected({ ...selected, h1_title: e.target.value })
               }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
@@ -154,7 +155,7 @@ export default function AdminSeoPages() {
                     h2_headings: e.target.value.split("\n"),
                   })
                 }
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
             <div>
@@ -170,22 +171,20 @@ export default function AdminSeoPages() {
                     h3_headings: e.target.value.split("\n"),
                   })
                 }
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Page Intro Content
+            <label className="block text-xs font-semibold text-slate-600 mb-2">
+              Page Content (Visual Editor / HTML Format — H1, H2, H3, Bold, Links)
             </label>
-            <textarea
-              rows={3}
+            <RichHtmlEditor
+              key={selected.page_key}
               value={selected.body_content || ""}
-              onChange={(e) =>
-                setSelected({ ...selected, body_content: e.target.value })
-              }
-              className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              onChange={(html) => setSelected({ ...selected, body_content: html })}
+              minHeight="220px"
             />
           </div>
 
@@ -215,9 +214,9 @@ export default function AdminSeoPages() {
           <div className="flex items-center gap-4">
             <button
               type="submit"
-              className="bg-accent-500 hover:bg-accent-600 text-white font-semibold px-6 py-2.5 rounded-xl text-sm"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm"
             >
-              Save SEO Changes
+              Save SEO &amp; Content Changes
             </button>
             {msg && <span className="text-sm font-medium text-emerald-700">{msg}</span>}
           </div>

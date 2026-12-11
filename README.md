@@ -25,3 +25,4 @@
    - Admin: `admin@roamrest.com` / `admin123`
    - SEO Editor: `seo@roamrest.com` / `seo123`
 "# roam-and-rest-nextjs" 
+"# roam" 
